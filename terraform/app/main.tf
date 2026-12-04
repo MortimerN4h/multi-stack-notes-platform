@@ -187,8 +187,10 @@ resource "aws_instance" "app" {
   # The SSM parameter above always returns the NEWEST Ubuntu image, and Canonical publishes one every
   # few weeks. Without this, every new image would make `plan` destroy and rebuild the server.
   # Updates on a running server come from apt; a new AMI is used only when the server is rebuilt.
+  # user_data runs ONCE, at the first boot: editing it cannot change a running server, so Terraform would
+  # destroy and rebuild it (losing DB data, certificates, .env). Ignore it here; a rebuilt server uses the new one.
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data]
   }
 }
 
