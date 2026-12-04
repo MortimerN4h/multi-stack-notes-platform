@@ -1,6 +1,6 @@
 # Monitoring stack, included by ../docker-compose.yml (same project "devops-lab", same deploy).
 # Nothing here is reachable from the Internet: no "ports:" except Grafana on 127.0.0.1 (see README.md).
-# Every service has a memory limit (total ~1 GB) so monitoring can never starve the apps.
+# Every service has a memory limit (limits add up to ~1.3 GB; real use ~450 MB) so monitoring can never starve the apps.
 
 services:
   # ---- Metrics database: scrapes every target below every 15 s ----
@@ -58,7 +58,7 @@ services:
   blackbox:
     image: prom/blackbox-exporter:v0.29.1
     restart: unless-stopped
-    mem_limit: 30m
+    mem_limit: 64m
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
     volumes:
       - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
@@ -92,7 +92,7 @@ services:
   grafana:
     image: grafana/grafana:13.3.2
     restart: unless-stopped
-    mem_limit: 256m
+    mem_limit: 384m # ~200 MiB idle, more while panels query
     ports:
       - "127.0.0.1:3000:3000" # localhost of the server only, never the public IP
     environment:
