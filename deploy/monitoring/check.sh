@@ -39,4 +39,21 @@ if [ -f loki/loki.yml ] && docker run --rm -v "$MON/loki:/l:ro" grafana/loki:3.6
 if [ -f alloy/config.alloy ] && docker run --rm -v "$MON/alloy:/a:ro" grafana/alloy:v1.22.0 \
      validate /a/config.alloy >/dev/null 2>&1; then ok "alloy config"; else bad "alloy config"; fi
 
+# 6) Grafana: dashboards are valid JSON, uid = file name, and every panel uses a provisioned datasource uid.
+if python3 - grafana/provisioning/datasources/datasources.yml grafana/dashboards/{server,apps,logs}.json <<'PY'
+import json, re, sys
+ds_file, *dashboards = sys.argv[1:]
+uids = set(re.findall(r"^\s*uid:\s*(\S+)", open(ds_file).read(), re.M))
+assert uids == {"prometheus", "loki"}, f"datasource uids: {uids}"
+for path in dashboards:
+    d = json.load(open(path))
+    name = path.rsplit("/", 1)[1][:-5]
+    assert d["uid"] == name, f"{path}: uid {d['uid']} != {name}"
+    assert d["panels"], f"{path}: no panels"
+    for p in d["panels"]:
+        used = {t.get("datasource", p.get("datasource", {})).get("uid") for t in p.get("targets", [])}
+        assert used and used <= uids, f"{path}: panel '{p['title']}' uses {used}"
+PY
+then ok "grafana dashboards"; else bad "grafana dashboards"; fi
+
 exit $FAIL

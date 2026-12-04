@@ -88,6 +88,29 @@ services:
     depends_on: [loki]
     networks: [monitoring]
 
+  # ---- Dashboards. The ONLY published port, and only on 127.0.0.1: reach it with an SSH tunnel (README.md) ----
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:3000:3000" # localhost of the server only, never the public IP
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # Used only when Grafana creates its database (first start). Changing it later: see README.md.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?add GRAFANA_ADMIN_PASSWORD to .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro # datasources + where dashboards are
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro # the dashboard JSON files
+      - grafana-data:/var/lib/grafana # users, sessions (dashboards come from the files above)
+    depends_on: [prometheus, loki]
+    networks: [monitoring]
+
 networks:
   monitoring: {} # the apps' networks stay private: monitoring never joins them
 
@@ -95,3 +118,4 @@ volumes:
   prometheus-data: {}
   loki-data: {}
   alloy-data: {}
+  grafana-data: {}

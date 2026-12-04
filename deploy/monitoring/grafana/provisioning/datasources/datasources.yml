@@ -1,0 +1,18 @@
+# Grafana reads this at start and creates the datasources: nothing to click in the UI.
+# The uids are fixed so the dashboard JSON files can refer to them.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy # Grafana's server talks to Prometheus, not the browser
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false # the file is the truth
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false

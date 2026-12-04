@@ -1,0 +1,10 @@
+# Load every *.json in /etc/grafana/dashboards (= ../../dashboards in the repo) into the folder "Notes Platform".
+apiVersion: 1
+providers:
+  - name: notes-platform
+    folder: Notes Platform
+    type: file
+    disableDeletion: true # cannot be deleted from the UI
+    allowUiUpdates: false # edit the JSON in git, not in the UI (UI edits would be lost on restart)
+    options:
+      path: /etc/grafana/dashboards
