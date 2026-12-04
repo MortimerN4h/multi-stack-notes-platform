@@ -10,7 +10,7 @@ variable "region" {
 
 variable "instance_type" {
   # Was t3.small (2 GB): fine for Node + Python + Go, too small once Java (JVM + MySQL ~700 MB) joins.
-  # Changing it = Terraform stops the server, changes the type, starts it again (same disk, same Elastic IP).
+  # Changing it = Terraform stops the server, changes the type, starts it again (same disk; the public IP changes unless use_eip = true).
   description = "m7i-flex.large = 2 vCPU, 8 GB RAM (free-plan eligible; t3.medium is not)"
   type        = string
   default     = "m7i-flex.large"
@@ -26,4 +26,10 @@ variable "repo_url" {
   description = "Public Git repo cloned by the server (contains task_week1/deploy)"
   type        = string
   default     = "https://github.com/MortimerN4h/devops-lab.git"
+}
+
+variable "use_eip" {
+  description = "true = fixed Elastic IP. false = AWS-assigned public IP that changes on stop/start (run terraform apply after a start)"
+  type        = bool
+  default     = false
 }

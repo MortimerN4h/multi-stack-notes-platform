@@ -11,7 +11,7 @@ Hiện đang chạy: `https://node.<domain>` (React + Express + MongoDB), `https
 ## 1. Toàn cảnh
 
 ```
-                              ┌──────────── EC2 devops-app (1 Elastic IP) ─────────────────────────────┐
+                              ┌──────────── EC2 devops-app (1 IP public) ──────────────────────────────┐
 node.<domain>   ─┐  DNS A     │  edge (nginx:1.27-alpine)  :80 :443   ← cổng DUY NHẤT mở ra Internet    │
 python.<domain> ─┴─► cùng IP ─┼─► HTTPS + chọn app theo server_name                                     │
                               │     │                          │                                        │
@@ -211,6 +211,27 @@ sudo certbot certificates                           # danh sách cert + ngày h�
 sudo certbot renew --dry-run                        # thử gia hạn (certbot tự gia hạn bằng systemd timer)
 ```
 
+### Tắt / bật server (không có Elastic IP)
+
+Mặc định `use_eip = false`: IP public **đổi sau mỗi lần stop/start** → bật lên xong phải `terraform apply` để DNS theo IP mới.
+Khi tắt không tốn tiền IP (EIP thì vẫn tính khi server tắt). Chạy trên bastion:
+
+```bash
+cd ~/devops-tma/task_week1/terraform/app
+ID=$(terraform state show -no-color aws_instance.app | awk '/^ *id /{gsub(/"/,"",$3); print $3}')
+aws ec2 stop-instances  --instance-ids $ID          # tắt (đĩa, dữ liệu DB, cert, .env giữ nguyên)
+
+aws ec2 start-instances --instance-ids $ID          # bật lại
+aws ec2 wait instance-running --instance-ids $ID
+terraform apply                                     # đọc IP mới → sửa 5 bản ghi DNS (plan: 5 to change)
+                                                    # server đang TẮT thì không có IP → plan báo lỗi "no public IP": bật trước
+terraform output public_ip                          # IP mới; chờ tối đa 5 phút (TTL 300) rồi mở web
+```
+- Container tự chạy lại khi máy bật (`restart: unless-stopped`), SSH từ bastion dùng IP **private** (không đổi), cert HTTPS gắn
+  với tên miền nên không cần xin lại.
+- Muốn IP cố định trở lại: `terraform apply -var use_eip=true` (hoặc `use_eip = true` trong `terraform.tfvars`) → EIP **mới**,
+  DNS tự cập nhật.
+
 ### Đọc log truy cập: `logs.sh`
 
 Mọi request vào **mọi app** đều đi qua edge → log của edge là nguồn đầy đủ nhất. Mỗi dòng có dạng "combined" của nginx
@@ -255,7 +276,7 @@ Thứ tự **destroy**: `app` → `ci`, giữ `dns`, `bastion` để cuối cùn
   biết resource nào để xoá, phải xoá tay trên console.
 
 ```bash
-cd ~/devops-tma/task_week1/terraform/app && terraform destroy   # server, EIP, DNS record, bảng DynamoDB (mất dữ liệu)
+cd ~/devops-tma/task_week1/terraform/app && terraform destroy   # server, DNS record, bảng DynamoDB (mất dữ liệu)
 cd ../ci && terraform destroy                                   # (tùy chọn) ECR + mọi image, OIDC role
 ```
 

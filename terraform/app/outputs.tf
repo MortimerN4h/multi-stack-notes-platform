@@ -1,6 +1,6 @@
 output "public_ip" {
-  description = "Elastic IP (fixed). DNS node.<domain> points here."
-  value       = aws_eip.app.public_ip
+  description = "Public IP that DNS points to (Elastic IP if use_eip, else changes on every stop/start)"
+  value       = local.public_ip
 }
 
 output "node_url" {
