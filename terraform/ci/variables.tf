@@ -38,7 +38,7 @@ variable "github_repo_with_ids" {
     (AssumeRoleWithWebIdentity event -> userName).
   EOT
   type        = string
-  default     = "MortimerN4h@159760215/devops-lab@1462580632"
+  default     = "MortimerN4h@159760215/multi-stack-notes-platform@1483184010"
 }
 
 variable "app_instance_name" {
