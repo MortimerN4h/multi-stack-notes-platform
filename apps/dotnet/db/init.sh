@@ -3,7 +3,7 @@
 # The SAME script for both places:
 #   local/CI  : the "dynamodb-init" container runs it against DynamoDB Local (AWS_ENDPOINT_URL is set)
 #   production: run it ONCE from the bastion against the real table that Terraform created:
-#               TABLE_NAME=<table> AWS_REGION=us-east-1 sh task_week1/apps/dotnet/db/init.sh
+#               TABLE_NAME=<table> AWS_REGION=us-east-1 sh apps/dotnet/db/init.sh
 # AWS CLI v2 reads AWS_ENDPOINT_URL by itself: set = local, unset = real AWS.
 set -eu
 TABLE="${TABLE_NAME:-notes}"

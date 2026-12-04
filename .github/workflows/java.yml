@@ -6,9 +6,9 @@ on:
   push:
     branches: [main]
     paths: # run only when something this app depends on changes (saves free minutes)
-      - "task_week1/apps/java/**"
-      - "task_week1/tests/**"
-      - "task_week1/API.md"
+      - "apps/java/**"
+      - "tests/**"
+      - "API.md"
       - ".github/workflows/java.yml"
   workflow_dispatch: {} # adds a "Run workflow" button in the Actions tab
 
@@ -18,7 +18,7 @@ permissions:
 
 env:
   AWS_REGION: us-east-1
-  APP_DIR: task_week1/apps/java
+  APP_DIR: apps/java
   IMAGE_PREFIX: devops-lab/java # ECR repos: devops-lab/java-frontend, devops-lab/java-backend
   BASE_URL: http://localhost:18083 # the Java stack's local port (Node 18080, Python 18081, Go 18082); read by api-test.sh
 
@@ -43,7 +43,7 @@ jobs:
           echo "API did not become ready"; exit 1
 
       - name: API tests
-        run: ./task_week1/tests/api-test.sh
+        run: ./tests/api-test.sh
 
       - name: Logs on failure
         if: failure()

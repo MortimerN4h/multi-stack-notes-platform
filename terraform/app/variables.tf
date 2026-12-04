@@ -23,9 +23,9 @@ variable "ssh_public_key_path" {
 }
 
 variable "repo_url" {
-  description = "Public Git repo cloned by the server (contains task_week1/deploy)"
+  description = "Public Git repo cloned by the server (contains deploy/)"
   type        = string
-  default     = "https://github.com/MortimerN4h/devops-lab.git"
+  default     = "https://github.com/MortimerN4h/multi-stack-notes-platform.git"
 }
 
 variable "use_eip" {

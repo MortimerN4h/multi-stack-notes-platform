@@ -6,7 +6,7 @@
 ## Chạy nhanh
 
 ```bash
-cd task_week1/apps/nodejs
+cd apps/nodejs
 docker compose up -d --build          # build image + chạy nền 3 container
 docker compose ps                     # mongo phải "healthy"
 ../../tests/api-test.sh               # 18/18 PASS

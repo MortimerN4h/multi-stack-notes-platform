@@ -1,7 +1,7 @@
 # The APP server: one EC2 that pulls images from ECR and runs every app behind one Nginx ("edge").
 #   Internet -> public IP :80/:443 -> edge nginx -> node-frontend -> node-backend -> node-mongo
 # Needs first: terraform/dns applied (hosted zone), terraform/ci applied (ECR), images pushed,
-# and task_week1/deploy/ pushed to GitHub (user_data clones the public repo).
+# and deploy/ pushed to GitHub (user_data clones the public repo).
 
 terraform {
   required_providers {

@@ -58,7 +58,7 @@ jobs:
           fi
           case "$APP" in node|python|go|java|dotnet) ;; *) echo "::error::unknown app '$APP'"; exit 1 ;; esac
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like v1.2.3, got '$VERSION'"; exit 1; }
-          DIR=$APP; [ "$APP" = node ] && DIR=nodejs   # folder name under task_week1/apps
+          DIR=$APP; [ "$APP" = node ] && DIR=nodejs   # folder name under apps/
           { echo "app=$APP"; echo "version=$VERSION"; echo "dir=$DIR"; } >> "$GITHUB_OUTPUT"
           echo "### $APP $VERSION ($EVENT)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -81,7 +81,7 @@ jobs:
         run: |
           # CI builds an app only when its files change (same paths as <app>.yml). So the image to release is
           # the one built for the LAST commit that touched those paths, even if the tag is on a later commit.
-          SRC=$(git log -1 --format=%H "$GITHUB_SHA" -- "task_week1/apps/$DIR" task_week1/tests task_week1/API.md ".github/workflows/$APP.yml")
+          SRC=$(git log -1 --format=%H "$GITHUB_SHA" -- "apps/$DIR" tests API.md ".github/workflows/$APP.yml")
           echo "Releasing the images built from commit $SRC"
           TYPES=(application/vnd.docker.distribution.manifest.v2+json application/vnd.docker.distribution.manifest.list.v2+json
                  application/vnd.oci.image.manifest.v1+json application/vnd.oci.image.index.v1+json) # every manifest format

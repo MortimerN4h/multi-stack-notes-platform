@@ -4,9 +4,6 @@
 *.tfstate.*
 *.tfvars
 
-# Private notes (repo is public)
-DAILY_REPORT.md
-
 # Secrets
 .env
 *.pem
@@ -22,10 +19,6 @@ target/
 # .NET build output
 bin/
 obj/
-
-# kubeconfig copied from the RKE2 master (admin access to the cluster)
-kubeconfig*
-*.kubeconfig
 
 # Written by deploy.sh on the server: which version each app got, and when
 deploy-history.log

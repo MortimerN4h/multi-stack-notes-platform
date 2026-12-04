@@ -56,10 +56,10 @@ runs:
         SCRIPT=$(cat <<'EOS'
         set -eu
         export HOME=/root
-        sudo -u ubuntu -H git -C /opt/devops-lab pull --ff-only
+        sudo -u ubuntu -H git -C /opt/multi-stack-notes-platform pull --ff-only
         EOS
         )
-        SCRIPT="$SCRIPT"$'\n'"bash /opt/devops-lab/task_week1/deploy/deploy.sh$ARGS"
+        SCRIPT="$SCRIPT"$'\n'"bash /opt/multi-stack-notes-platform/deploy/deploy.sh$ARGS"
         # jq turns the lines into the JSON SSM expects: {"commands": ["line1", "line2", ...]}
         PARAMS=$(printf '%s\n' "$SCRIPT" | sed 's/^ *//' | jq -Rn '{commands: [inputs]}')
 

@@ -6,9 +6,9 @@ on:
   push:
     branches: [main]
     paths: # run only when something this app depends on changes (saves free minutes)
-      - "task_week1/apps/go/**"
-      - "task_week1/tests/**"
-      - "task_week1/API.md"
+      - "apps/go/**"
+      - "tests/**"
+      - "API.md"
       - ".github/workflows/go.yml"
   workflow_dispatch: {} # adds a "Run workflow" button in the Actions tab
 
@@ -18,7 +18,7 @@ permissions:
 
 env:
   AWS_REGION: us-east-1
-  APP_DIR: task_week1/apps/go
+  APP_DIR: apps/go
   IMAGE_PREFIX: devops-lab/go # ECR repos: devops-lab/go-frontend, devops-lab/go-backend
   BASE_URL: http://localhost:18082 # the Go stack's local port (Node 18080, Python 18081); read by api-test.sh
 
@@ -42,7 +42,7 @@ jobs:
           echo "API did not become ready"; exit 1
 
       - name: API tests
-        run: ./task_week1/tests/api-test.sh
+        run: ./tests/api-test.sh
 
       - name: Logs on failure
         if: failure()
