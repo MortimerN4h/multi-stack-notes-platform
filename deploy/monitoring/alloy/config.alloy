@@ -1,0 +1,48 @@
+// Grafana Alloy: ships the logs of EVERY container to Loki.
+// Pipeline: find containers -> give them short labels -> read their logs -> push to Loki.
+// Only 2 labels (container, app): edge fields (host, status, rt) are parsed at QUERY time in Grafana,
+// because bots send random Host headers and every new label value would create a new stream in Loki.
+
+// 1) Ask Docker for the running containers (socket mounted read-only).
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// 2) Labels. Docker name "/devops-lab-go-backend-1" -> container="go-backend", app="go".
+//    Rules run in order, so the last one can overwrite "app" for the monitoring containers.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(?:devops-lab-)?(.+?)(?:-\\d+)?"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["container"]
+    regex         = "(node|python|go|java|dotnet|edge)(?:-.*)?"
+    target_label  = "app"
+  }
+
+  rule {
+    source_labels = ["container"]
+    regex         = "(prometheus|loki|grafana|alloy|cadvisor|node-exporter|blackbox)"
+    target_label  = "app"
+    replacement   = "monitoring"
+  }
+}
+
+// 3) Read each container's stdout/stderr (what `docker logs` shows).
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.write.local.receiver]
+}
+
+// 4) Send to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

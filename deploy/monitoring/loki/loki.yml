@@ -1,0 +1,38 @@
+# Loki in "single binary" mode: one process, data on the local disk (named volume loki-data). Fine for one server.
+auth_enabled: false # one tenant; Loki is only reachable inside the monitoring network
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  path_prefix: /loki
+  replication_factor: 1 # one copy: there is only one Loki
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: 2026-01-01
+      store: tsdb # current index format
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 168h # keep logs 7 days (the compactor deletes older ones)
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true # without this, retention_period is ignored and the disk fills up
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false # no usage statistics sent to Grafana Labs

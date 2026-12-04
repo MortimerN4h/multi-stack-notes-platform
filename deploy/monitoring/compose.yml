@@ -64,8 +64,34 @@ services:
       - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
     networks: [monitoring]
 
+  # ---- Logs database: stores the logs Alloy sends, keeps 7 days ----
+  loki:
+    image: grafana/loki:3.6.23
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    networks: [monitoring]
+
+  # ---- Log shipper: reads every container's logs through the Docker socket and pushes them to Loki ----
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    mem_limit: 150m
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro # read-only: list containers and read their logs
+      - alloy-data:/var/lib/alloy/data # remembers how far each log was read (no duplicates after a restart)
+    depends_on: [loki]
+    networks: [monitoring]
+
 networks:
   monitoring: {} # the apps' networks stay private: monitoring never joins them
 
 volumes:
   prometheus-data: {}
+  loki-data: {}
+  alloy-data: {}

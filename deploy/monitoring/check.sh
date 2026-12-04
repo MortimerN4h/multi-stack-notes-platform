@@ -31,4 +31,12 @@ if [ -f prometheus/prometheus.yml.tpl ] && docker run --rm -v "$MON/prometheus:/
 if [ -f blackbox/blackbox.yml ] && docker run --rm -v "$MON/blackbox:/b:ro" prom/blackbox-exporter:v0.29.1 \
      --config.file=/b/blackbox.yml --config.check >/dev/null 2>&1; then ok "blackbox config"; else bad "blackbox config"; fi
 
+# 4) Loki: -verify-config parses the file and exits without starting.
+if [ -f loki/loki.yml ] && docker run --rm -v "$MON/loki:/l:ro" grafana/loki:3.6.23 \
+     -config.file=/l/loki.yml -verify-config >/dev/null 2>&1; then ok "loki config"; else bad "loki config"; fi
+
+# 5) Alloy: validate checks syntax AND that components/arguments exist.
+if [ -f alloy/config.alloy ] && docker run --rm -v "$MON/alloy:/a:ro" grafana/alloy:v1.22.0 \
+     validate /a/config.alloy >/dev/null 2>&1; then ok "alloy config"; else bad "alloy config"; fi
+
 exit $FAIL
