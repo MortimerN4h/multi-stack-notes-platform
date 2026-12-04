@@ -9,7 +9,7 @@ Cùng sản phẩm, cùng giao diện, cùng hợp đồng API ([`../../API.md`]
 ## Chạy nhanh
 
 ```bash
-cd task_week1/apps/python
+cd apps/python
 docker compose up -d --build                              # build 2 image + chạy 3 container
 docker compose ps                                         # postgres phải "(healthy)"
 BASE_URL=http://localhost:18081 ../../tests/api-test.sh   # 18/18 PASS

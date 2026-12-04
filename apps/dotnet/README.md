@@ -14,7 +14,7 @@ Cùng sản phẩm, cùng giao diện, cùng hợp đồng API ([`../../API.md`]
 ## Chạy nhanh
 
 ```bash
-cd task_week1/apps/dotnet
+cd apps/dotnet
 docker compose up -d --build                              # build 2 image + chạy 4 container
 docker compose ps -a                                      # dynamodb-init phải "Exited (0)"
 BASE_URL=http://localhost:18084 ../../tests/api-test.sh   # 18/18 PASS
@@ -222,7 +222,7 @@ Kết quả là JSON có kiểu của từng giá trị (`"S"`, `"BOOL"`).
 4. Compose production ([`../../deploy/docker-compose.yml`](../../deploy/docker-compose.yml)): backend chỉ có `TABLE_NAME` + `AWS_REGION`,
    **không** `DYNAMODB_ENDPOINT`, **không** khóa, **không** container DB → dựng lại server **không mất dữ liệu**.
 5. Seed **một lần** từ bastion (máy admin; bastion và server đều chỉ là client gọi API AWS):
-   `TABLE_NAME=$(terraform -chdir=task_week1/terraform/app output -raw dotnet_table) AWS_REGION=us-east-1 sh task_week1/apps/dotnet/db/init.sh`
+   `TABLE_NAME=$(terraform -chdir=terraform/app output -raw dotnet_table) AWS_REGION=us-east-1 sh apps/dotnet/db/init.sh`
    (không đặt `AWS_ENDPOINT_URL` → CLI gọi AWS thật; lấy tên từ Terraform để gõ sai không tạo nhầm bảng mới).
 
 Muốn chạy **local trỏ vào AWS thật** (thử bản thật mà không đụng production): dùng một bảng dev riêng, bỏ `DYNAMODB_ENDPOINT`,

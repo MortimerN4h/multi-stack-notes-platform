@@ -1,7 +1,7 @@
 # Deploy – chạy mọi app trên một server production
 
 Thư mục này là **toàn bộ cấu hình production** của server `devops-app` (EC2 tạo bằng [`../terraform/app`](../terraform/app)).
-Server clone repo về `/opt/devops-lab`, rồi chạy compose trong `/opt/devops-lab/task_week1/deploy`.
+Server clone repo về `/opt/multi-stack-notes-platform`, rồi chạy compose trong `/opt/multi-stack-notes-platform/deploy`.
 
 > Mục tiêu file này: hiểu **một thay đổi đi từ `git push` tới trình duyệt như thế nào**, mỗi file ở đây làm gì,
 > và **thêm một app mới** cần làm những bước nào (checklist ở mục 8).
@@ -44,7 +44,7 @@ python.<domain> ─┴─► cùng IP ─┼─► HTTPS + chọn app theo serve
 | `.nginx-hash` *(chỉ có trên server, không commit)* | Mã băm cấu hình nginx lần deploy trước, để biết khi nào phải restart edge |
 
 Ngoài thư mục này, deploy còn dùng: `../apps/*/db/` (file seed/tạo bảng, mount vào DB),
-[`.github/actions/deploy-to-server`](../../.github/actions/deploy-to-server/action.yml) và các workflow trong `.github/workflows/`.
+[`.github/actions/deploy-to-server`](../.github/actions/deploy-to-server/action.yml) và các workflow trong `.github/workflows/`.
 
 ## 3. Hai thứ được giao lên server: `git pull` và `docker compose pull`
 
@@ -149,7 +149,7 @@ aws ecr describe-images --repository-name devops-lab/go-backend   --query "image
 ```
 ECR giữ **30 version** gần nhất (rollback được xa đến vậy) và 10 bản build theo commit (lifecycle trong [`../terraform/ci`](../terraform/ci)).
 
-Mọi deploy dùng chung [composite action `deploy-to-server`](../../.github/actions/deploy-to-server/action.yml) (input `app`, `tag` tùy chọn):
+Mọi deploy dùng chung [composite action `deploy-to-server`](../.github/actions/deploy-to-server/action.yml) (input `app`, `tag` tùy chọn):
 1. Kiểm tra dạng `app` / `tag` (sẽ nằm trong lệnh chạy bằng root trên server).
 2. Tìm EC2 có tag `Name=devops-app` đang chạy (không có thì bỏ qua, báo `notice`).
 3. Gửi lệnh qua **SSM Run Command** (không SSH, không mở cổng 22, không lưu key): `git pull --ff-only` rồi `bash deploy.sh [app tag]`.
@@ -201,7 +201,7 @@ Compose server **không** có container DB và không có key: chỉ tên bảng
 ## 9. Vận hành trên server
 
 ```bash
-cd /opt/devops-lab/task_week1/deploy
+cd /opt/multi-stack-notes-platform/deploy
 docker compose ps                                   # trạng thái mọi container
 docker compose logs edge --tail 50                  # log edge (lỗi cert, lỗi cấu hình…)
 docker compose logs python-backend -f               # theo dõi log trực tiếp (Ctrl+C để thoát)
@@ -217,7 +217,7 @@ Mặc định `use_eip = false`: IP public **đổi sau mỗi lần stop/start**
 Khi tắt không tốn tiền IP (EIP thì vẫn tính khi server tắt). Chạy trên bastion:
 
 ```bash
-cd ~/devops-tma/task_week1/terraform/app
+cd ~/multi-stack-notes-platform/terraform/app
 ID=$(terraform state show -no-color aws_instance.app | awk '/^ *id /{gsub(/"/,"",$3); print $3}')
 aws ec2 stop-instances  --instance-ids $ID          # tắt (đĩa, dữ liệu DB, cert, .env giữ nguyên)
 
@@ -276,14 +276,14 @@ Thứ tự **destroy**: `app` → `ci`, giữ `dns`, `bastion` để cuối cùn
   biết resource nào để xoá, phải xoá tay trên console.
 
 ```bash
-cd ~/devops-tma/task_week1/terraform/app && terraform destroy   # server, DNS record, bảng DynamoDB (mất dữ liệu)
+cd ~/multi-stack-notes-platform/terraform/app && terraform destroy   # server, DNS record, bảng DynamoDB (mất dữ liệu)
 cd ../ci && terraform destroy                                   # (tùy chọn) ECR + mọi image, OIDC role
 ```
 
 **Dựng lại** (khoảng 30–40 phút):
 ```bash
 # 1. ECR + OIDC role. `init` chỉ cần khi chưa có thư mục .terraform (máy mới / clone mới)
-cd ~/devops-tma/task_week1/terraform/ci && terraform init && terraform plan && terraform apply
+cd ~/multi-stack-notes-platform/terraform/ci && terraform init && terraform plan && terraform apply
 #    Role cùng tên → ARN không đổi. Tài khoản AWS khác thì:
 #    gh variable set AWS_ROLE_ARN --body "$(terraform output -raw github_actions_role_arn)"
 

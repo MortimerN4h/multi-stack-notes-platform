@@ -9,7 +9,7 @@ Cùng sản phẩm, cùng giao diện, cùng hợp đồng API ([`../../API.md`]
 ## Chạy nhanh
 
 ```bash
-cd task_week1/apps/java
+cd apps/java
 docker compose up -d --build                              # lần đầu lâu (~3-5 phút): Maven tải thư viện
 docker compose ps                                         # mysql phải "(healthy)" (mất ~30 giây lần đầu)
 BASE_URL=http://localhost:18083 ../../tests/api-test.sh   # 18/18 PASS

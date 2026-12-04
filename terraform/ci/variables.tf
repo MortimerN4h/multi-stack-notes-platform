@@ -27,7 +27,7 @@ variable "keep_images" {
 variable "github_repo" {
   description = "GitHub repository allowed to assume the role, as owner/name"
   type        = string
-  default     = "MortimerN4h/devops-lab"
+  default     = "MortimerN4h/multi-stack-notes-platform"
 }
 
 variable "github_repo_with_ids" {

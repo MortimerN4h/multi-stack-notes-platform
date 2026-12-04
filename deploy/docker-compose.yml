@@ -1,4 +1,4 @@
-# Production stack on the app EC2 (cloned to /opt/devops-lab/task_week1/deploy).
+# Production stack on the app EC2 (cloned to /opt/multi-stack-notes-platform/deploy).
 # One "edge" Nginx is the only thing open to the internet; it routes each subdomain to an app.
 # Variables come from .env (written by user_data, not committed):
 #   REGISTRY   = <account>.dkr.ecr.us-east-1.amazonaws.com
