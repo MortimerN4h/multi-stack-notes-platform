@@ -82,6 +82,11 @@ jobs:
           # CI builds an app only when its files change (same paths as <app>.yml). So the image to release is
           # the one built for the LAST commit that touched those paths, even if the tag is on a later commit.
           SRC=$(git log -1 --format=%H "$GITHUB_SHA" -- "apps/$DIR" tests API.md ".github/workflows/$APP.yml")
+          # "Run workflow" on the app CI builds the NEWEST commit instead. The app code is the same
+          # (nothing under its paths changed after SRC), so the tagged commit's image is just as good.
+          if ! aws ecr describe-images --repository-name "devops-lab/$APP-backend" --image-ids imageTag="$SRC" >/dev/null 2>&1; then
+            echo "No image for $SRC, trying the tagged commit $GITHUB_SHA"; SRC=$GITHUB_SHA
+          fi
           echo "Releasing the images built from commit $SRC"
           TYPES=(application/vnd.docker.distribution.manifest.v2+json application/vnd.docker.distribution.manifest.list.v2+json
                  application/vnd.oci.image.manifest.v1+json application/vnd.oci.image.index.v1+json) # every manifest format

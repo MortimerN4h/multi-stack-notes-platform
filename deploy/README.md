@@ -287,21 +287,17 @@ cd ~/multi-stack-notes-platform/terraform/ci && terraform init && terraform plan
 #    Role cùng tên → ARN không đổi. Tài khoản AWS khác thì:
 #    gh variable set AWS_ROLE_ARN --body "$(terraform output -raw github_actions_role_arn)"
 
-# 2. Build lại image (ECR rỗng): re-run lần CI xanh gần nhất của mỗi app
-#    = build lại ĐÚNG commit cũ → release tìm thấy :<sha>. Không cần git push.
-for a in node python go java dotnet; do
-  gh run rerun "$(gh run list --workflow $a.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')"
-done
-#    GitHub chỉ cho re-run trong 30 ngày. Quá hạn: sửa nhỏ app → git push → CI build mới → release version mới.
+# 2. Build lại image (ECR rỗng) cho commit mới nhất: chạy CI bằng tay (không cần git push)
+for a in node python go java dotnet; do gh workflow run $a.yml; done
 gh run list --limit 5                 # chờ 5 workflow app xanh
 
 # 3. Server
 cd ../app && terraform init && terraform plan && terraform apply
 ```
 4. Vào server: thêm mật khẩu DB vào `.env`, xin cert, bật `NGINX_MODE=https` (bước 2–4 ở trên).
-5. Gắn lại version + deploy: re-run lần chạy `release` của từng tag. **Làm từng app**, chờ xanh mới làm app tiếp (concurrency):
+5. Phát hành version **mới** cho commit đó (version cũ mất cùng ECR) + deploy. **Làm từng app**, chờ xanh mới làm app tiếp (concurrency):
    ```bash
-   gh run rerun "$(gh run list --workflow release.yml --branch go-v1.0.0 --limit 1 --json databaseId -q '.[0].databaseId')"
+   git tag go-v1.1.0 && git push origin go-v1.1.0
    ```
 
 Bẫy đã gặp: `terraform plan` đòi **tạo lại server** dù chỉ thêm bản ghi DNS. Nguyên nhân: AMI lấy từ tham số SSM "current"
