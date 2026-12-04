@@ -1,5 +1,5 @@
 # The APP server: one EC2 that pulls images from ECR and runs every app behind one Nginx ("edge").
-#   Internet -> Elastic IP :80/:443 -> edge nginx -> node-frontend -> node-backend -> node-mongo
+#   Internet -> public IP :80/:443 -> edge nginx -> node-frontend -> node-backend -> node-mongo
 # Needs first: terraform/dns applied (hosted zone), terraform/ci applied (ECR), images pushed,
 # and task_week1/deploy/ pushed to GitHub (user_data clones the public repo).
 
@@ -192,8 +192,12 @@ resource "aws_instance" "app" {
   }
 }
 
-# ---- Fixed public IP: DNS points here, so it must not change on stop/start ----
+# ---- Public IP ----
+# use_eip = false (default): the server keeps the public IP AWS gives it at start (default VPC subnet).
+#   That IP CHANGES on every stop/start -> run `terraform apply` after a start so DNS follows it.
+# use_eip = true: a fixed Elastic IP (never changes, but is billed even while the server is stopped).
 resource "aws_eip" "app" {
+  count    = var.use_eip ? 1 : 0
   instance = aws_instance.app.id
   domain   = "vpc"
   tags = {
@@ -201,47 +205,68 @@ resource "aws_eip" "app" {
   }
 }
 
-# ---- DNS: node.<domain> -> Elastic IP ----
+# The EIP used to be a single resource "aws_eip.app"; with count its address is aws_eip.app[0].
+# Without this block Terraform would see a "new" EIP and replace it (= a different IP).
+moved {
+  from = aws_eip.app
+  to   = aws_eip.app[0]
+}
+
+locals {
+  # The address every DNS record points to
+  public_ip = var.use_eip ? aws_eip.app[0].public_ip : aws_instance.app.public_ip
+}
+
+# ---- DNS: node.<domain> -> the server's public IP ----
 resource "aws_route53_record" "node" {
   zone_id = data.aws_route53_zone.main.zone_id
   name    = "node.${var.domain_name}"
   type    = "A" # A record = name -> IPv4 address
   ttl     = 300 # resolvers may cache the answer for 5 minutes
-  records = [aws_eip.app.public_ip]
+  records = [local.public_ip]
+
+  lifecycle {
+    # A stopped server has no public IP -> Route53 would reject an A record with no address.
+    # Fail at `plan` with a clear message instead (this stops the whole plan, so it covers all 5 records).
+    precondition {
+      condition     = local.public_ip != null && local.public_ip != ""
+      error_message = "The app server has no public IP (is it stopped?). Start it, wait until running, then apply."
+    }
+  }
 }
 
-# ---- DNS: python.<domain> -> the same Elastic IP (edge picks the app by server_name) ----
+# ---- DNS: python.<domain> -> the same IP (edge picks the app by server_name) ----
 resource "aws_route53_record" "python" {
   zone_id = data.aws_route53_zone.main.zone_id
   name    = "python.${var.domain_name}"
   type    = "A"
   ttl     = 300
-  records = [aws_eip.app.public_ip]
+  records = [local.public_ip]
 }
 
-# ---- DNS: go.<domain> -> the same Elastic IP ----
+# ---- DNS: go.<domain> -> the same IP ----
 resource "aws_route53_record" "go" {
   zone_id = data.aws_route53_zone.main.zone_id
   name    = "go.${var.domain_name}"
   type    = "A"
   ttl     = 300
-  records = [aws_eip.app.public_ip]
+  records = [local.public_ip]
 }
 
-# ---- DNS: java.<domain> -> the same Elastic IP ----
+# ---- DNS: java.<domain> -> the same IP ----
 resource "aws_route53_record" "java" {
   zone_id = data.aws_route53_zone.main.zone_id
   name    = "java.${var.domain_name}"
   type    = "A"
   ttl     = 300
-  records = [aws_eip.app.public_ip]
+  records = [local.public_ip]
 }
 
-# ---- DNS: dotnet.<domain> -> the same Elastic IP ----
+# ---- DNS: dotnet.<domain> -> the same IP ----
 resource "aws_route53_record" "dotnet" {
   zone_id = data.aws_route53_zone.main.zone_id
   name    = "dotnet.${var.domain_name}"
   type    = "A"
   ttl     = 300
-  records = [aws_eip.app.public_ip]
+  records = [local.public_ip]
 }
