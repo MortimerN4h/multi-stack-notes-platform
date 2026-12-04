@@ -1,0 +1,71 @@
+# Monitoring stack, included by ../docker-compose.yml (same project "devops-lab", same deploy).
+# Nothing here is reachable from the Internet: no "ports:" except Grafana on 127.0.0.1 (see README.md).
+# Every service has a memory limit (total ~1 GB) so monitoring can never starve the apps.
+
+services:
+  # ---- Metrics database: scrapes every target below every 15 s ----
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    mem_limit: 300m
+    environment:
+      DOMAIN: ${DOMAIN} # the probed URLs are https://<app>.${DOMAIN}/api/health
+    # Prometheus does not read env vars in its config: fill __DOMAIN__ in the template, then start.
+    # $$ = a literal $ for the shell (compose would otherwise replace it itself).
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        sed "s/__DOMAIN__/$$DOMAIN/g" /etc/prometheus/prometheus.yml.tpl > /tmp/prometheus.yml &&
+        exec /bin/prometheus --config.file=/tmp/prometheus.yml --storage.tsdb.path=/prometheus
+        --storage.tsdb.retention.time=15d --storage.tsdb.retention.size=2GB
+    volumes:
+      - ./prometheus/prometheus.yml.tpl:/etc/prometheus/prometheus.yml.tpl:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring]
+
+  # ---- The SERVER itself: CPU, RAM, disk, network (reads the host's /proc and /sys) ----
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    mem_limit: 50m
+    command: ["--path.rootfs=/host"]
+    pid: host # see the host's processes, not only its own
+    volumes:
+      - /:/host:ro,rslave # the whole host disk, read-only
+    networks: [monitoring]
+
+  # ---- Every CONTAINER: CPU, RAM, network, restarts (reads Docker's data, read-only) ----
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    restart: unless-stopped
+    mem_limit: 150m
+    command:
+      - --docker_only=true # only containers, not every systemd service
+      - --housekeeping_interval=15s
+      - --store_container_labels=false # fewer labels = less memory in Prometheus
+      - --disable_metrics=percpu,sched,tcp,udp,disk,diskIO,hugetlb,referenced_memory,cpu_topology,resctrl,process
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg # kernel messages: OOM kills
+    networks: [monitoring]
+
+  # ---- Probes from OUTSIDE: is https://<app>.<domain>/api/health up, how fast, when does its cert expire ----
+  blackbox:
+    image: prom/blackbox-exporter:v0.29.1
+    restart: unless-stopped
+    mem_limit: 30m
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    networks: [monitoring]
+
+networks:
+  monitoring: {} # the apps' networks stay private: monitoring never joins them
+
+volumes:
+  prometheus-data: {}

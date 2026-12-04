@@ -10,7 +10,13 @@
 # The .NET app needs NO password: it reaches DynamoDB with the server's IAM role (terraform/app).
 #   NODE_TAG, PYTHON_TAG, GO_TAG, JAVA_TAG, DOTNET_TAG = version each app runs (e.g. v1.2.0).
 #     Written by deploy.sh <app> <version>; missing = "latest" (= the newest release).
+#   GRAFANA_ADMIN_PASSWORD = Grafana "admin" password (monitoring, e.g. openssl rand -hex 16)
 name: devops-lab
+
+# Monitoring (Prometheus, Loki, Grafana...) lives in its own file but is part of THIS project:
+# the same `docker compose up -d` / deploy.sh starts it. See monitoring/README.md.
+include:
+  - monitoring/compose.yml
 
 services:
   edge:

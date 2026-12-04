@@ -1,0 +1,10 @@
+# Blackbox exporter: HOW to probe. Prometheus decides WHAT to probe (prometheus.yml.tpl).
+modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      method: GET
+      # valid_status_codes empty = any 2xx is "up"
+      fail_if_not_ssl: true # http:// (no certificate) counts as down: every app must stay on HTTPS
+      preferred_ip_protocol: ip4 # the server has no IPv6
