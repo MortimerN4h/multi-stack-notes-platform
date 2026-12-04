@@ -52,6 +52,15 @@ if [ "$HASH" != "$(cat .nginx-hash 2>/dev/null || true)" ]; then
   echo "$HASH" > .nginx-hash
 fi
 
+# 3b) Monitoring: same problem (config files are mounted), same fix. Docs (*.md) do not count.
+#     Prometheus re-renders its template on start, so a restart is enough. node-exporter and cadvisor have no files.
+MON_HASH=$(find monitoring -type f ! -name '*.md' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+if [ "$MON_HASH" != "$(cat .monitoring-hash 2>/dev/null || true)" ]; then
+  echo "monitoring config changed: restarting it"
+  docker compose restart prometheus loki alloy grafana blackbox
+  echo "$MON_HASH" > .monitoring-hash
+fi
+
 # 4) Delete images no container uses any more (old versions), so the 20 GB disk does not fill up.
 docker image prune -f
 docker compose ps

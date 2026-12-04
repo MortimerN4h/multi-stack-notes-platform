@@ -15,6 +15,7 @@ target/
 
 # Written by deploy.sh on the server
 .nginx-hash
+.monitoring-hash
 
 # .NET build output
 bin/

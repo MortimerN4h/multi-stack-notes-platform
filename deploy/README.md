@@ -39,9 +39,11 @@ python.<domain> ─┴─► cùng IP ─┼─► HTTPS + chọn app theo serve
 | `nginx/https/default.conf.template` | Cấu hình edge **sau khi có cert**: 80 chuyển sang 443, mỗi app một block 443. **Một file chung cho mọi app** |
 | `deploy.sh` | Script chạy trên server mỗi lần deploy (mục 5) |
 | `logs.sh` | Đọc access log của edge: đếm theo status/app/IP, IP nào gọi gì, log thô (mục 9) |
-| `.env` *(chỉ có trên server, không commit)* | `REGISTRY`, `DOMAIN`, `NGINX_MODE`, các mật khẩu DB (`*_DB_PASSWORD`), version đang chạy (`*_TAG`) |
+| `monitoring/` | Prometheus, Loki, Grafana… được `include:` vào compose này: cùng project, cùng deploy ([README riêng](monitoring/README.md)) |
+| `.env` *(chỉ có trên server, không commit)* | `REGISTRY`, `DOMAIN`, `NGINX_MODE`, các mật khẩu DB (`*_DB_PASSWORD`), `GRAFANA_ADMIN_PASSWORD`, version đang chạy (`*_TAG`) |
 | `deploy-history.log` *(chỉ có trên server, không commit)* | Mỗi lần đổi version: thời gian, app, version cũ → mới |
 | `.nginx-hash` *(chỉ có trên server, không commit)* | Mã băm cấu hình nginx lần deploy trước, để biết khi nào phải restart edge |
+| `.monitoring-hash` *(chỉ có trên server, không commit)* | Tương tự cho `monitoring/` (bỏ qua `*.md`): đổi → restart Prometheus, Loki, Alloy, Grafana, blackbox |
 
 Ngoài thư mục này, deploy còn dùng: `../apps/*/db/` (file seed/tạo bảng, mount vào DB),
 [`.github/actions/deploy-to-server`](../.github/actions/deploy-to-server/action.yml) và các workflow trong `.github/workflows/`.
@@ -111,6 +113,8 @@ deploy.sh go v1.2.0       đổi app go sang version v1.2.0 (phát hành, hoặc
 3. nếu nội dung nginx/ khác lần trước (so mã băm .nginx-hash):
      docker compose run --rm --no-deps edge nginx -t           kiểm tra cấu hình mới trong một container edge TẠM
      docker compose restart edge                                đạt thì mới restart edge thật
+3b. nếu monitoring/ đổi (so .monitoring-hash, bỏ qua *.md):
+     docker compose restart prometheus loki alloy grafana blackbox   (compose không tự thấy file mount đổi)
 4. docker image prune -f                                       xóa image cũ không còn dùng (ổ 20 GB)
 ```
 
@@ -211,6 +215,8 @@ sudo certbot certificates                           # danh sách cert + ngày h�
 sudo certbot renew --dry-run                        # thử gia hạn (certbot tự gia hạn bằng systemd timer)
 ```
 
+Dashboard, số liệu, log tập trung: Grafana (chỉ mở qua đường hầm SSH) – xem [monitoring/README.md](monitoring/README.md).
+
 ### Tắt / bật server (không có Elastic IP)
 
 Mặc định `use_eip = false`: IP public **đổi sau mỗi lần stop/start** → bật lên xong phải `terraform apply` để DNS theo IP mới.
@@ -261,7 +267,7 @@ Production thật: gửi log về một chỗ tập trung (CloudWatch Logs, ELK,
 
 1. [`../terraform/app`](../terraform/app) `terraform apply`. `user_data` cài Docker + certbot, clone repo,
    ghi `.env` (`REGISTRY`, `DOMAIN`, `NGINX_MODE=http`) rồi `docker compose up -d`.
-2. Thêm tay vào `.env`: `PYTHON_DB_PASSWORD`, `GO_DB_PASSWORD`, `JAVA_DB_PASSWORD`, `JAVA_DB_ROOT_PASSWORD` (user_data **chưa** ghi các biến này – xem mục 11).
+2. Thêm tay vào `.env`: `PYTHON_DB_PASSWORD`, `GO_DB_PASSWORD`, `JAVA_DB_PASSWORD`, `JAVA_DB_ROOT_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` (user_data **chưa** ghi các biến này – xem mục 11).
 3. Xin cert cho từng tên miền (mục 8 bước 5).
 4. Đổi `NGINX_MODE=https` trong `.env` → `docker compose up -d edge` (dòng `volumes:` đổi nên compose tạo lại edge).
 

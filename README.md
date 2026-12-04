@@ -39,6 +39,9 @@ All backends implement one shared REST contract ([API.md](API.md)) and pass the 
 - **Versioned releases + rollback**: pushing `go-v1.2.0` re-tags the image CI already tested (no rebuild),
   deploys it, and records the change; rolling back is one workflow run with an older version.
 - **One edge for many apps**: a single Nginx serves 5 subdomains over HTTPS, with certbot auto-renewal.
+- **Monitoring and logging**: Prometheus (node-exporter, cAdvisor, blackbox HTTPS probes), Loki + Grafana Alloy for
+  the logs of every container, and Grafana dashboards provisioned from the repo (server, apps, logs).
+  Request rate, 5xx ratio and p95 latency per app come from the edge Nginx log. See [deploy/monitoring](deploy/monitoring).
 - **Operations**: health checks, per-app versions in the server `.env`, deploy history, and an access-log
   query script ([deploy/logs.sh](deploy/logs.sh)).
 
@@ -48,7 +51,7 @@ All backends implement one shared REST contract ([API.md](API.md)) and pass the 
 |---|---|
 | [apps/](apps) | Source, Dockerfiles and local `docker compose` for each app |
 | [tests/](tests) | API test script shared by all backends |
-| [deploy/](deploy) | Production stack on the server: compose file, Nginx edge, `deploy.sh`, `logs.sh` |
+| [deploy/](deploy) | Production stack on the server: compose file, Nginx edge, `deploy.sh`, `logs.sh`, `monitoring/` |
 | [terraform/](terraform) | `bastion`, `ci`, `dns`, `app` |
 | [.github/](.github) | CI per app, `release.yml` (release + rollback), `deploy.yml`, shared deploy action |
 
