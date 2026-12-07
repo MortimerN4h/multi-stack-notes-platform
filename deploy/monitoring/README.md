@@ -45,11 +45,11 @@ Hai kiểu lấy dữ liệu khác nhau, nên nhớ:
 | `blackbox` | prom/blackbox-exporter:v0.29.1 | Gọi thử 5 URL HTTPS như người dùng: sống/chết, thời gian, ngày hết hạn cert | 64 MB | – |
 | `loki` | grafana/loki:3.6.23 | CSDL log (giữ 7 ngày) | 256 MB | – |
 | `alloy` | grafana/alloy:v1.22.0 | Đọc log mọi container qua Docker socket, gắn nhãn, gửi tới Loki | 150 MB | – |
-| `grafana` | grafana/grafana:13.3.2 | Dashboard, tra log | 384 MB | `127.0.0.1:3000` |
+| `grafana` | grafana/grafana:13.3.2 | Dashboard, tra log | 512 MB | `127.0.0.1:3000` |
 
 - Image **ghim phiên bản** (không dùng `latest`): server không tự đổi phiên bản khi bạn không biết.
 - `mem_limit`: Docker giết container vượt mức → monitoring không bao giờ làm app thiếu RAM.
-  Thực tế cả bộ dùng ~450 MB (đo khi chạy thử).
+  Thực tế trên server (07/12): cả bộ ~650 MB, trong đó Grafana ~380 MB.
 - Mạng `monitoring` riêng: monitoring **không** vào mạng của các app; app vẫn không nhìn thấy nhau.
 
 ## 2. Từng file
@@ -294,6 +294,8 @@ rồi sửa `GRAFANA_ADMIN_PASSWORD` trong `.env` cho khớp (để dựng lại
 
 - Monitoring chạy **trên chính server nó giám sát**: server chết thì Grafana cũng chết, không tự báo được sự cố đó.
   Production đặt monitoring ở máy riêng (bước nâng cấp sau: các file cấu hình gần như giữ nguyên).
+- Đĩa: cài monitoring làm đĩa từ 53% lên 75% (7 image + dữ liệu), còn ~4.8 GB. Prometheus tối đa 2 GB, Loki 7 ngày.
+  Log Docker (`/var/lib/docker/containers`) chỉ 28 MB nên **chưa cần** bật xoay vòng log; xem lại nếu vượt ~1 GB.
 - Chưa có cảnh báo (email/Telegram) và chưa có số liệu bên trong code app (`/metrics`): giai đoạn 2.
 - Ô **DOWN** ngay sau khi stop/start server: IP mới, DNS chưa cập nhật → chạy `terraform apply` (deploy/README mục 9).
 - `docker compose` báo `add GRAFANA_ADMIN_PASSWORD to .env` → làm bước 1 mục 3.
