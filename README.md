@@ -15,19 +15,55 @@ All backends implement one shared REST contract ([API.md](API.md)) and pass the 
 
 ## Architecture
 
-```
-                         GitHub Actions
-  git push ──► test ──► build images ──► Amazon ECR (tag = commit sha)
-  git tag <app>-v1.2.3 ──► tag tested image as v1.2.3 ──► deploy via AWS SSM ──► smoke test
-                                   (OIDC login: no AWS keys stored in GitHub)
+### CI/CD: from a push to production
 
-  Users ──HTTPS──► Route53 (<app>.<domain>) ──► EC2 app server (Docker Compose)
-                                                   edge Nginx :80/:443 (Let's Encrypt)
-                                                     ├─► node:   frontend ─► backend ─► MongoDB
-                                                     ├─► python: frontend ─► backend ─► PostgreSQL
-                                                     ├─► go:     frontend ─► backend ─► PostgreSQL, Redis
-                                                     ├─► java:   frontend ─► backend ─► MySQL
-                                                     └─► dotnet: frontend ─► backend ─► DynamoDB (IAM role)
+```mermaid
+flowchart LR
+    dev(["Developer"]) -->|git push main| ci
+    dev -->|"git tag go-v1.2.0"| rel
+    dev -->|"Actions: Run workflow"| rb
+
+    subgraph gha["GitHub Actions"]
+        ci["App CI<br/>API tests, build images"]
+        rel["release.yml<br/>tag the tested image"]
+        rb["Run workflow<br/>older version = rollback"]
+    end
+
+    ci -->|"push :commit-sha"| ecr[("Amazon ECR")]
+    rel -->|"retag :sha as :v1.2.0 (no rebuild)"| ecr
+    rel -->|SSM Run Command| ec2["EC2 app server<br/>deploy.sh go v1.2.0"]
+    rb -->|SSM Run Command| ec2
+    ec2 -->|docker compose pull| ecr
+    gha -. "OIDC login, no stored AWS keys" .-> iam["AWS IAM role"]
+```
+
+### Runtime: one EC2 server, Docker Compose
+
+```mermaid
+flowchart LR
+    user(["Users"]) -->|"HTTPS app.domain"| dns["Route53"] --> edge
+
+    subgraph ec2["EC2 app server"]
+        edge["Edge Nginx :80 / :443<br/>Let's Encrypt"]
+        subgraph apps["One private network per app"]
+            node["node: React, Express"] --> mongo[("MongoDB")]
+            python["python: Angular, FastAPI"] --> pg1[("PostgreSQL")]
+            go["go: React, Gin"] --> pg2[("PostgreSQL")]
+            go --> redis[("Redis")]
+            java["java: Angular, Spring Boot"] --> mysql[("MySQL")]
+            dotnet["dotnet: React, ASP.NET Core"]
+        end
+        subgraph mon["Monitoring network"]
+            prom["Prometheus<br/>node-exporter, cAdvisor, blackbox"]
+            loki["Loki + Alloy<br/>logs of every container"]
+            graf["Grafana<br/>127.0.0.1 only"]
+        end
+        edge --> node & python & go & java & dotnet
+        graf --> prom & loki
+    end
+
+    dotnet -->|IAM role| ddb[("DynamoDB")]
+    admin(["Admin"]) -. "SSH tunnel via bastion" .-> graf
 ```
 
 ## Highlights
