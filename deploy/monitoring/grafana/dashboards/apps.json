@@ -172,7 +172,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Requests / s by app (edge log)",
-      "description": "Counted from the edge Nginx access log in Loki.",
+      "description": "Counted from the edge Nginx access log in Loki. Our own health probes (blackbox) are left out.",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -185,7 +185,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (host) (rate({app=\"edge\"} | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>\\S+) rt=(?P<rt>\\S+)` | host=~\"(node|python|go|java|dotnet)\\\\..+\" [5m]))",
+          "expr": "sum by (host) (rate({app=\"edge\"} != \"Blackbox-Exporter\" | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>node|python|go|java|dotnet)\\.\\S+ rt=(?P<rt>\\S+)` | host != \"\" [5m]))",
           "legendFormat": "{{host}}",
           "queryType": "range",
           "refId": "A",
@@ -220,7 +220,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (status) (rate({app=\"edge\"} | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>\\S+) rt=(?P<rt>\\S+)` | host=~\"(node|python|go|java|dotnet)\\\\..+\" [5m]))",
+          "expr": "sum by (status) (rate({app=\"edge\"} != \"Blackbox-Exporter\" | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>node|python|go|java|dotnet)\\.\\S+ rt=(?P<rt>\\S+)` | host != \"\" [5m]))",
           "legendFormat": "{{status}}",
           "queryType": "range",
           "refId": "A",
@@ -255,7 +255,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (host) (rate({app=\"edge\"} | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>\\S+) rt=(?P<rt>\\S+)` | host=~\"(node|python|go|java|dotnet)\\\\..+\" | status=~\"5..\" [5m])) / sum by (host) (rate({app=\"edge\"} | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>\\S+) rt=(?P<rt>\\S+)` | host=~\"(node|python|go|java|dotnet)\\\\..+\" [5m]))",
+          "expr": "sum by (host) (rate({app=\"edge\"} != \"Blackbox-Exporter\" | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>node|python|go|java|dotnet)\\.\\S+ rt=(?P<rt>\\S+)` | host != \"\" | status=~\"5..\" [5m])) / sum by (host) (rate({app=\"edge\"} != \"Blackbox-Exporter\" | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>node|python|go|java|dotnet)\\.\\S+ rt=(?P<rt>\\S+)` | host != \"\" [5m]))",
           "legendFormat": "{{host}}",
           "queryType": "range",
           "refId": "A",
@@ -290,7 +290,7 @@
       },
       "targets": [
         {
-          "expr": "quantile_over_time(0.95, {app=\"edge\"} | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>\\S+) rt=(?P<rt>\\S+)` | host=~\"(node|python|go|java|dotnet)\\\\..+\" | unwrap rt [5m]) by (host)",
+          "expr": "quantile_over_time(0.95, {app=\"edge\"} != \"Blackbox-Exporter\" | regexp `\" (?P<status>\\d{3}) .* host=(?P<host>node|python|go|java|dotnet)\\.\\S+ rt=(?P<rt>\\S+)` | host != \"\" | unwrap rt [5m]) by (host)",
           "legendFormat": "{{host}}",
           "queryType": "range",
           "refId": "A",
