@@ -249,6 +249,12 @@ Kiểm tra nhanh sau khi vào:
 - **Logs**: chọn `App = go` → thấy log của `go-backend`, `go-postgres`...
 - **Explore** (la bàn bên trái) → Prometheus → gõ `up` → mọi dòng giá trị `1`.
 
+Ảnh 3 dashboard:
+
+| Apps | Server | Logs |
+|---|---|---|
+| ![Apps](../../docs/images/apps.png) | ![Server](../../docs/images/server.png) | ![Logs](../../docs/images/logs.png) |
+
 ## 5. Truy vấn mẫu (dán vào Explore)
 
 **PromQL** (datasource Prometheus):

@@ -81,6 +81,17 @@ flowchart LR
 - **Operations**: health checks, per-app versions in the server `.env`, deploy history, and an access-log
   query script ([deploy/logs.sh](deploy/logs.sh)).
 
+## Monitoring dashboards
+
+Grafana on the app server (reached through an SSH tunnel, never public). Dashboards are JSON files in
+[deploy/monitoring/grafana/dashboards](deploy/monitoring/grafana/dashboards).
+
+| Apps: health checks, certificates, traffic | Server: host and containers |
+|---|---|
+| ![Apps dashboard](docs/images/apps.png) | ![Server dashboard](docs/images/server.png) |
+
+![Logs dashboard: logs of every container in Loki](docs/images/logs.png)
+
 ## Repository layout
 
 | Path | Contents |
